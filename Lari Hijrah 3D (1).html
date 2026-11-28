@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lari Hijrah 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.addEventListener('error',function(){var g=document.getElementById('go');if(g&&!window.__ok)g.onclick=function(){alert('Game 3D tidak dapat dimuatkan. Semak sambungan internet, atau buka pautan dalam Chrome atau Safari (bukan dalam aplikasi WhatsApp atau Facebook).')}});</script>
+<style>
+:root{--pn:rgba(255,251,240,.94);--fg:#1f2a24;--ac:#0f5c4a;--gd:#b8860b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pn:rgba(20,32,27,.94);--fg:#ece8da;--ac:#5cc6a5;--gd:#e0b24a}}
+:root[data-theme="dark"]{--pn:rgba(20,32,27,.94);--fg:#ece8da;--ac:#5cc6a5;--gd:#e0b24a}
+html,body{height:100%;margin:0;overflow:hidden;background:#f0c38a;font-family:Georgia,"Times New Roman",serif;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;position:fixed;inset:0}
+.hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 0;display:flex;justify-content:space-between;color:#fff;text-shadow:0 1px 5px #000b;font-size:1.2rem;font-weight:bold;pointer-events:none}
+#toast{position:fixed;left:0;right:0;top:20%;text-align:center;color:#fff;text-shadow:0 2px 8px #000c;font-size:1rem;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast b{display:block;font-size:1.7rem;color:#ffd24a}
+.ctl{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 16px);pointer-events:none}
+.ctl div{display:flex;gap:12px;pointer-events:auto}
+.ctl button{width:74px;height:74px;font-size:1.9rem;border-radius:50%;border:2px solid #fffa;background:#0007;color:#fff;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ctl button:active{background:#0fa07a99}
+.ctl .v{flex-direction:column-reverse}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:#0005;z-index:5}
+#ov .p{background:var(--pn);color:var(--fg);border-radius:16px;padding:22px;max-width:420px;text-align:center}
+#ov h1{font-size:1.5rem;margin:0 0 8px;color:var(--ac)}
+#ov p{margin:8px 0;line-height:1.5}
+#ov button{font:inherit;font-weight:bold;margin-top:10px;padding:13px 26px;border-radius:10px;border:0;background:var(--ac);color:var(--pn);cursor:pointer}
+#ov button:focus-visible{outline:3px solid var(--gd);outline-offset:2px}
+#ov .o{display:block;width:100%;margin-top:8px;padding:12px 14px;text-align:left;font-weight:normal;background:transparent;color:var(--fg);border:1.5px solid var(--ac)}
+#ov .o:disabled{cursor:default}
+#ov .o.ok{background:rgba(27,122,67,.3);border-color:#1b7a43}
+#ov .o.no{background:rgba(166,58,43,.3);border-color:#a63a2b}
+#fb p{text-align:left;margin:12px 0 0;font-size:.95rem}
+.opt{margin:10px 0;text-align:left}.opt label{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:1rem}.opt input{width:24px;height:24px;accent-color:var(--ac)}
+.big .ctl button{width:104px;height:104px;font-size:2.6rem}
+</style>
+</head>
+<body>
+<div class="hud"><span id="cn"></span><span id="ms"></span></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="ctl"><div><button id="bl" aria-label="Kiri">◀</button><button id="br" aria-label="Kanan">▶</button></div><div class="v"><button id="bj" aria-label="Lompat">▲</button><button id="bd" aria-label="Selit">▼</button></div></div>
+<div id="ov" role="dialog" aria-modal="true" aria-label="Lari Hijrah"><div class="p"><h1>Lari Hijrah</h1><p>Larilah di jalan menuju Madinah, kutip dinar emas dan elak halangan. Setiap 10 m larian berhenti sebentar untuk satu soalan tentang dakwah Rasulullah ﷺ. Jawapan betul memberi bonus 10 dinar.</p><p style="font-size:.92rem">Leret kiri atau kanan untuk tukar lorong, leret atas untuk melompat, leret bawah untuk menyelit. Papan kekunci: anak panah atau WASD.</p><p style="font-size:.85rem;opacity:.8">Watak ialah musafir biasa; tiada tokoh mulia dipaparkan.</p><div class="opt"><label><input type="checkbox" id="ez"> Mod mudah (lebih perlahan, 3 nyawa)</label><label><input type="checkbox" id="bg"> Butang besar</label></div><button id="go">Mula berlari</button></div></div>
+<script>
+var W=innerWidth,H=innerHeight,$=function(x){return document.getElementById(x)};
+var R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(W,H);document.body.appendChild(R.domElement);
+var SKY=0xf0c38a,sc=new THREE.Scene();sc.background=new THREE.Color(SKY);sc.fog=new THREE.Fog(SKY,40,135);
+var cam=new THREE.PerspectiveCamera(62,W/H,.1,220);cam.position.set(0,4.6,8.5);cam.lookAt(0,1.6,-6);
+sc.add(new THREE.HemisphereLight(0xfff2d6,0x9a7a50,.95));
+var dl=new THREE.DirectionalLight(0xffe0a0,.8);dl.position.set(-8,20,6);sc.add(dl);
+function lam(c){return new THREE.MeshLambertMaterial({color:c})}
+function bx(w,h,d,c){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),lam(c))}
+var gr=new THREE.Mesh(new THREE.PlaneGeometry(300,400),lam(0xd9a86a));gr.rotation.x=-Math.PI/2;gr.position.z=-100;sc.add(gr);
+var rd=new THREE.Mesh(new THREE.PlaneGeometry(10,400),lam(0xe9c796));rd.rotation.x=-Math.PI/2;rd.position.set(0,.02,-100);sc.add(rd);
+var sun=new THREE.Mesh(new THREE.SphereGeometry(10,24,16),new THREE.MeshBasicMaterial({color:0xffe08a,fog:false}));sun.position.set(0,20,-160);sc.add(sun);
+var dash=[],side=[],i;
+for(i=0;i<28;i++){var d=bx(.15,.03,5,0xfff6dc);d.position.set(i%2?-1.5:1.5,.05,-(i>>1)*12+10);sc.add(d);dash.push(d)}
+for(i=0;i<26;i++){var s=i%2?1:-1,o;
+if(i%3==0){o=new THREE.Group();var tr=new THREE.Mesh(new THREE.CylinderGeometry(.25,.35,4,8),lam(0x7a5a38));tr.position.y=2;var lf=new THREE.Mesh(new THREE.SphereGeometry(1.5,10,6),lam(0x3f8f4a));lf.scale.y=.45;lf.position.y=4.2;o.add(tr,lf);o.position.x=s*7}
+else{var hh=3+Math.random()*5;o=bx(4+Math.random()*2,hh,5,0xc9935a);o.position.set(s*(9+Math.random()*3),hh/2,0)}
+o.position.z=-Math.floor(i/2)*11;sc.add(o);side.push(o)}
+var P=new THREE.Group(),legs=[],arms=[],skin=0xd9a878;
+var tor=bx(.72,.9,.42,0x1f7a68);tor.position.y=1.15;P.add(tor);
+var sk=new THREE.Mesh(new THREE.CylinderGeometry(.38,.54,.7,14),lam(0x1f7a68));sk.position.y=.62;P.add(sk);
+var sh=bx(.78,.12,.48,0xe0b24a);sh.position.y=.84;P.add(sh);
+var bp=bx(.55,.65,.3,0x8a5a33);bp.position.set(0,1.2,.36);P.add(bp);
+var br=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.62,10),lam(0xf1e6c8));br.rotation.z=Math.PI/2;br.position.set(0,1.62,.36);P.add(br);
+var gd=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),lam(0xc06a2b));gd.position.set(.36,.95,.4);P.add(gd);
+var hd=new THREE.Mesh(new THREE.SphereGeometry(.28,14,10),lam(skin));hd.position.y=1.85;P.add(hd);
+var cap=new THREE.Mesh(new THREE.SphereGeometry(.33,16,10,0,Math.PI*2,0,Math.PI/2),lam(0xf7f2e4));cap.position.y=1.9;P.add(cap);
+var tw=new THREE.Mesh(new THREE.TorusGeometry(.3,.08,8,20),lam(0xece3cc));tw.rotation.x=Math.PI/2;tw.position.y=1.95;P.add(tw);
+var scf=new THREE.Mesh(new THREE.TorusGeometry(.24,.07,8,16),lam(0xe0b24a));scf.rotation.x=Math.PI/2;scf.position.y=1.62;P.add(scf);
+var tail=bx(.14,.55,.04,0xf7f2e4);tail.geometry.translate(0,-.27,0);tail.position.set(0,1.95,.32);P.add(tail);
+var orb=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),new THREE.MeshBasicMaterial({color:0xffe27a}));P.add(orb);
+[-.18,.18].forEach(function(x){var l=bx(.26,.8,.28,0xe8d9b8);l.geometry.translate(0,-.4,0);var ft=bx(.3,.12,.5,0x6b3f23);ft.position.set(0,-.74,-.08);l.add(ft);l.position.set(x,.8,0);P.add(l);legs.push(l);
+var a=bx(.22,.7,.22,0x1f7a68);a.geometry.translate(0,-.35,0);var hn=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),lam(skin));hn.position.y=-.76;a.add(hn);a.position.set(x*2.1,1.6,0);P.add(a);arms.push(a)});
+sc.add(P);
+var coinG=new THREE.CylinderGeometry(.42,.42,.12,16);coinG.rotateX(Math.PI/2);
+var coinM=new THREE.MeshStandardMaterial({color:0xffd24a,emissive:0xaa7a00,emissiveIntensity:.7});
+var TY={w:[0xa0643a,3,0,1,3],l:[0xb03a2a,1,0,.5,1],h:[0x3a4f9a,1.2,1.2,.5,2.4]};
+var EZ=false,BIG=false,lives=1,inv=0,items=[],st="menu",spd=16,dist=0,coins=0,lane=0,py=0,vy=0,sl=0,acc=0,gap=28,ml=0,tt=0,best=0,clock=new THREE.Clock();
+try{best=+localStorage.getItem("lh_best2")||0}catch(e){}
+function toast(a,t){var e=$("toast");e.innerHTML="<b>"+a+"</b>"+t;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(function(){e.style.opacity=0},1500)}
+function hud(){$("cn").textContent="🪙 "+coins+(EZ?"   ❤ "+lives:"");$("ms").textContent=Math.floor(dist*.15)+" m"}
+function ov(t,p,b){$("ov").style.display="flex";$("ov").firstChild.innerHTML="<h1>"+t+"</h1><p>"+p+"</p>"+OP()+"<button id='go'>"+b+"</button>";$("go").onclick=begin;$("go").focus()}
+function begin(){items.forEach(function(o){sc.remove(o)});items=[];spd=EZ?11:16;lives=EZ?3:1;inv=0;dist=0;coins=0;lane=0;py=0;vy=0;sl=0;acc=0;gap=28;ml=0;P.position.x=0;st="play";$("ov").style.display="none";hud()}
+$("go").onclick=begin;
+function ob(k,l){var c=TY[k],m=bx(2.4,c[1],c[3]*2,c[0]);m.position.set(l*3,c[2]+c[1]/2,-110);m.userData={k:1,hd:c[3],y0:c[2],y1:c[2]+c[1]};if(k=="w")m.userData.y1=3;sc.add(m);items.push(m)}
+function chunk(){var r=Math.random(),k=r<.4?"w":r<.7?"l":"h",n=k=="w"?1+(Math.random()<.5?1:0):(Math.random()<.5?3:1+Math.floor(Math.random()*2));
+var ls=[-1,0,1].sort(function(){return Math.random()-.5}).slice(0,n);ls.forEach(function(l){ob(k,l)});
+var fr=[-1,0,1].filter(function(l){return ls.indexOf(l)<0}),cl=fr.length?fr[Math.floor(Math.random()*fr.length)]:ls[0];
+for(var j=0;j<5;j++){var c=new THREE.Mesh(coinG,coinM);c.position.set(cl*3,1.3,-104+j*2.2);c.userData={c:1};sc.add(c);items.push(c)}}
+function mv(d){if(st=="play")lane=Math.max(-1,Math.min(1,lane+d))}
+function jp(){if(st=="play"&&py==0){vy=11;sl=0}}
+function sd(){if(st!="play")return;sl=.7;if(py>0)vy=-26}
+[["bl",function(){mv(-1)}],["br",function(){mv(1)}],["bj",jp],["bd",sd]].forEach(function(b){$(b[0]).addEventListener("pointerdown",function(e){e.preventDefault();b[1]()})});
+addEventListener("keydown",function(e){var k=e.key;if(k=="ArrowLeft"||k=="a")mv(-1);else if(k=="ArrowRight"||k=="d")mv(1);else if(k=="ArrowUp"||k=="w"||k==" ")jp();else if(k=="ArrowDown"||k=="s")sd()});
+var sx=0,sy=0;addEventListener("touchstart",function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+addEventListener("touchend",function(e){var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<30)return;if(Math.abs(dx)>Math.abs(dy))mv(dx>0?1:-1);else dy<0?jp():sd()},{passive:true});
+addEventListener("resize",function(){W=innerWidth;H=innerHeight;R.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix()});
+var MS=["Gua Hira’","Bukit Safa","Syi‘b Abu Talib","Ta’if","Baiah Aqabah","Gua Thawr","Quba’","Madinah"];
+var Q=[['Di manakah wahyu pertama diterima oleh Rasulullah ﷺ?',['Gua Hira’','Gua Thawr','Bukit Safa'],'Ayat pertama surah Al-‘Alaq turun di Gua Hira’.'],
+['Apa yang membuatkan Quraisy mengakui kata-kata baginda di Bukit Safa?',['Kejujuran baginda (al-Amin)','Harta baginda yang banyak','Pasukan tentera baginda'],'Mereka tahu baginda tidak pernah berdusta.'],
+['Apakah yang dilakukan Quraisy semasa pemulauan di Syi‘b Abu Talib?',['Menyekat perdagangan dan pergaulan dengan Bani Hasyim','Memberi hadiah kepada Bani Hasyim','Berhijrah ke Madinah'],'Pemulauan berlangsung bertahun-tahun, tetapi baginda dan para pengikut tetap bersabar.'],
+['Apakah tindakan baginda apabila dilempar batu di Ta’if?',['Mendoakan kebaikan dan menolak membalas dendam','Membalas dengan kekerasan','Berhenti berdakwah'],'Baginda berharap zuriat mereka kelak menyembah Allah.'],
+['Siapakah yang diutus mengajar Islam di Yathrib selepas Baiah Aqabah?',['Mus’ab bin ‘Umair','Abu Lahab','Abu Jahal'],'Mus’ab bin ‘Umair berdakwah dengan hikmah dan ramai penduduk Yathrib beriman.'],
+['Siapakah yang menemani baginda bersembunyi di Gua Thawr?',['Abu Bakar as-Siddiq','Hamzah bin Abdul Muttalib','Bilal bin Rabah'],'Abu Bakar menemani baginda sepanjang hijrah dari Mekah ke Madinah.'],
+['Masjid pertama yang dibina baginda ketika menghampiri Madinah ialah?',['Masjid Quba’','Masjid al-Aqsa','Masjid Kufah'],'Masjid Quba’ dibina sebelum baginda memasuki kota Madinah.'],
+['Apakah gelaran penduduk Madinah yang menyambut dan membantu kaum Muhajirin?',['Ansar','Quraisy','Thaqif'],'Kaum Ansar berkongsi rumah dan harta dengan saudara mereka, Muhajirin.']];
+Q.push(['Siapakah isteri Rasulullah ﷺ yang menjadi orang pertama beriman?',['Khadijah binti Khuwailid','Aisyah binti Abu Bakar','Hafsah binti Umar'],'Khadijah menyokong baginda sejak wahyu pertama.'],
+['Siapakah kanak-kanak yang awal beriman dan membesar di bawah jagaan baginda?',['Ali bin Abi Talib','Abu Sufyan','Khalid bin Walid'],'Ali bin Abi Talib antara yang terawal memeluk Islam.'],
+['Berapa lama kira-kira dakwah secara rahsia berlangsung di Mekah?',['Kira-kira tiga tahun','Kira-kira sepuluh hari','Kira-kira dua puluh tahun'],'Selepas itu Allah memerintahkan dakwah secara terbuka.'],
+['Rumah siapakah menjadi tempat pertemuan awal para sahabat untuk belajar Islam?',['Rumah al-Arqam bin Abi al-Arqam','Rumah Abu Jahal','Rumah Abu Lahab'],'Dar al-Arqam menjadi pusat pengajaran Islam yang awal.'],
+['Apakah perkataan pertama wahyu yang diterima baginda?',['Iqra’ (Bacalah)','Qul (Katakanlah)','Ya ayyuhal-muddaththir'],'Wahyu pertama menekankan pentingnya membaca dan ilmu.'],
+['Apakah gelaran baginda sebelum kenabian kerana kejujurannya?',['Al-Amin','Al-Faruq','As-Siddiq'],'Orang Mekah mempercayai baginda sehingga menyimpan amanah mereka.'],
+['Siapakah bapa saudara yang melindungi baginda daripada Quraisy walaupun tidak memeluk Islam?',['Abu Talib','Abu Lahab','Abu Jahal'],'Abu Talib melindungi baginda, tetapi tidak mengucap syahadah.'],
+['Siapakah bapa saudara baginda yang menentang dakwah dengan keras?',['Abu Lahab','Abu Talib','Hamzah'],'Abu Lahab menentang baginda secara terbuka.'],
+['Ke manakah sebahagian sahabat berhijrah awal untuk menyelamatkan agama mereka?',['Habsyah (Ethiopia)','Rom','Parsi'],'Mereka dilindungi oleh pemerintah yang adil di Habsyah.'],
+['Siapakah nama raja Habsyah yang melindungi kaum Muslimin?',['Najasyi','Heraclius','Kisra'],'Najasyi tidak menyerahkan mereka kepada Quraisy.'],
+['Peristiwa apakah apabila baginda dibawa ke Baitulmaqdis dan naik ke langit?',['Isra’ dan Mi‘raj','Hijrah','Baiah Aqabah'],'Dalam peristiwa ini solat lima waktu difardukan.'],
+['Apakah nama Madinah sebelum Islam?',['Yathrib','Ta’if','Najd'],'Selepas hijrah, Yathrib dikenali sebagai Madinah.'],
+['Kaum yang berhijrah dari Mekah ke Madinah dipanggil?',['Muhajirin','Ansar','Munafiqin'],'Muhajirin meninggalkan harta dan kampung demi agama.'],
+['Dokumen apakah yang menjamin hak pelbagai kaum dan agama di Madinah?',['Piagam Madinah','Perjanjian Hudaibiyah','Baiah Ridwan'],'Piagam Madinah menjadi asas hidup bersama yang adil.'],
+['Perjanjian damai antara Muslimin dan Quraisy pada tahun ke-6 Hijrah ialah?',['Perjanjian Hudaibiyah','Piagam Madinah','Baiah Aqabah'],'Suasana aman memberi ruang dakwah tersebar dengan lebih luas.'],
+['Apakah tujuan utama baginda mengutus surat kepada raja-raja?',['Menyeru mereka kepada Islam','Menuntut cukai','Mengisytiharkan perang'],'Dakwah baginda juga disampaikan melalui surat.'],
+['Menurut Al-Quran, untuk apakah Rasulullah ﷺ diutus?',['Rahmat bagi sekalian alam','Penakluk dunia','Pemungut cukai'],'Maksud ini terdapat dalam surah al-Anbiya’ ayat 107.'],
+['Bagaimanakah cara berdakwah yang diajarkan dalam surah an-Nahl ayat 125?',['Dengan hikmah dan nasihat yang baik','Dengan paksaan','Dengan ancaman'],'Dakwah disampaikan dengan kebijaksanaan dan tutur kata yang baik.'],
+['Ayat “tiada paksaan dalam agama” terdapat dalam surah?',['Al-Baqarah','Al-Fatihah','Yasin'],'Maksud ini terdapat dalam surah al-Baqarah ayat 256.']);
+var dk=[];
+function quiz(n){if(!dk.length){dk=Q.map(function(x,i){return i}).sort(function(){return Math.random()-.5})}var d=Q[dk.pop()],e=$('ov').firstChild;st='quiz';
+var os=d[1].map(function(t,k){return{t:t,ok:k==0}}).sort(function(){return Math.random()-.5});
+e.innerHTML='<h1>Soalan dakwah ke-'+n+'</h1><p><b>'+d[0]+'</b></p>'+os.map(function(o){return '<button class=o>'+o.t+'</button>'}).join('')+'<div id=fb></div>';
+$('ov').style.display='flex';
+var bs=e.querySelectorAll('.o');bs[0].focus();
+bs.forEach(function(b,k){b.onclick=function(){var r=os[k].ok;
+bs.forEach(function(x,j){x.disabled=true;if(os[j].ok)x.classList.add('ok');else if(j==k)x.classList.add('no')});
+if(r){coins+=10;hud()}
+$('fb').innerHTML='<p>'+(r?'Tepat. Bonus +10 dinar. ':'Belum tepat. ')+d[2]+'</p><button id=nx>Sambung berlari</button>';
+$('nx').onclick=function(){items=items.filter(function(o){if(!o.userData.c&&o.position.z>-30){sc.remove(o);return false}return true});$('ov').style.display='none';st='play'};
+$('nx').focus()}})}
+function over(){st="over";inv=0;var m=Math.floor(dist*.15);if(m>best){best=m;try{localStorage.setItem("lh_best2",best)}catch(e){}}
+ov("Anda terjatuh","Jarak: "+m+" m<br>Dinar: "+coins+"<br>Terbaik: "+best+" m","Cuba lagi")}
+function tick(){requestAnimationFrame(tick);var dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,pl=st=="play",sp=pl?spd:4;
+if(st!="over"){dash.forEach(function(d){d.position.z+=sp*dt;if(d.position.z>15)d.position.z-=168});
+side.forEach(function(o){o.position.z+=sp*dt;if(o.position.z>15)o.position.z-=143})}
+if(pl){if(!EZ)spd=Math.min(34,spd+dt*.3);dist+=sp*dt;acc+=sp*dt;if(acc>=gap){acc=0;gap=EZ?36:Math.max(17,30-spd*.4);chunk()}
+if(sl>0)sl-=dt;if(inv>0)inv-=dt;
+if(py>0||vy>0){vy-=30*dt;py+=vy*dt;if(py<=0){py=0;vy=0}}
+var h=sl>0?.8:2;
+for(var k=items.length-1;k>=0;k--){var o=items[k],u=o.userData;o.position.z+=sp*dt;
+if(u.c){o.rotation.y+=dt*4;if(Math.abs(o.position.z)<1&&Math.abs(o.position.x-P.position.x)<1.1&&py<2){sc.remove(o);items.splice(k,1);coins++}else if(o.position.z>8){sc.remove(o);items.splice(k,1)}}
+else{if(Math.abs(o.position.z)<u.hd+.35&&Math.abs(o.position.x-P.position.x)<1.45&&py+h>u.y0+.1&&py<u.y1-.1){if(inv>0)continue;lives--;inv=1.6;hud();if(lives<=0){over();break}toast('Berhati-hati','Nyawa tinggal '+lives);sc.remove(o);items.splice(k,1);continue}
+if(o.position.z>10){sc.remove(o);items.splice(k,1)}}}
+var n=Math.floor(dist*.15/10);if(n>ml){ml=n;quiz(n)}
+hud()}
+P.position.x+=(lane*3-P.position.x)*Math.min(1,dt*12);P.position.y=py;
+P.rotation.x+=((pl&&sl>0?-1.3:0)-P.rotation.x)*Math.min(1,dt*15);
+var run=(pl&&py==0&&sl<=0)||st=="menu",w=run?Math.sin(t*14)*.9:.4;
+legs[0].rotation.x=w;legs[1].rotation.x=-w;arms[0].rotation.x=-w;arms[1].rotation.x=w;
+P.visible=inv<=0||Math.floor(t*12)%2==0;tail.rotation.x=-.7+Math.sin(t*10)*.25;orb.position.set(Math.cos(t*3)*.8,2.4+Math.sin(t*5)*.1,Math.sin(t*3)*.8);
+cam.position.x+=(P.position.x*.6-cam.position.x)*Math.min(1,dt*6);
+R.render(sc,cam)}
+function OP(){return '<div class=opt><label><input type=checkbox id=ez'+(EZ?' checked':'')+'> Mod mudah (lebih perlahan, 3 nyawa)</label><label><input type=checkbox id=bg'+(BIG?' checked':'')+'> Butang besar</label></div>'}
+try{var sv=JSON.parse(localStorage.getItem('lh_opt')||'{}');EZ=!!sv.ez;BIG=!!sv.bg}catch(e){}
+$('ez').checked=EZ;$('bg').checked=BIG;document.body.classList.toggle('big',BIG);
+$('ov').addEventListener('change',function(e){if(e.target.id=='ez')EZ=e.target.checked;if(e.target.id=='bg'){BIG=e.target.checked;document.body.classList.toggle('big',BIG)}try{localStorage.setItem('lh_opt',JSON.stringify({ez:EZ,bg:BIG}))}catch(x){}});
+window.__ok=1;hud();tick();
+</script>
+</body>
+</html>
